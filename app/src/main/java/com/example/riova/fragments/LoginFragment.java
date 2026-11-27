@@ -110,6 +110,7 @@ public class LoginFragment extends Fragment {
                         preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, true);
                         preferenceHandler.putString(Constants.KEY_USER_ID, documentSnapshot.getId());
                         preferenceHandler.putString(Constants.KEY_NAME, documentSnapshot.getString(Constants.KEY_NAME));
+                        preferenceHandler.putString(Constants.KEY_JOURNAL_OWNER_ID, documentSnapshot.getId());
 
                         showPage(Constants.TAG_DASHBOARD);
                         displayMessage("Created Account!");

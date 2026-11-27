@@ -83,9 +83,6 @@ public class JournalFragment extends Fragment implements JournalListener {
 
     /**
      * Initializes listeners.
-     * TODO: Make journals local only primarily
-     *
-     * TODO: For journal's, if not signed in, generate a unique key using random values,
      * if key is not found in journal_ids.txt, then save create a .txt journal entry with the
      * id, and save title in first line before /n, and then content in lower lines.
      */
@@ -100,8 +97,6 @@ public class JournalFragment extends Fragment implements JournalListener {
             showDeleteJournalPrompt(false);
         });
         deleteJournalYes.setOnClickListener(v -> {
-            // TODO: If not logged in, do not refer firestore
-
             for (int i = 0; i < journals.size(); ++i) {
                 if (journals.get(i).journalId.equals(deleteJournalId)) {
                     journals.remove(i);
@@ -109,16 +104,12 @@ public class JournalFragment extends Fragment implements JournalListener {
                 }
             }
 
-            if (preferencesHandler.getBoolean(Constants.KEY_IS_SIGNED_IN)) {
-                DocumentReference journalReference = database.collection(Constants.KEY_COLLECTION_JOURNALS)
-                        .document(deleteJournalId);
-                journalReference.get().addOnSuccessListener(documentSnapshot -> {
-                    journalReference.delete();
-                });
-            } else {
-                String journal_entry = deleteJournalId + ".txt"; // TODO: Fix, may be Firestore ID
-                getContext().deleteFile(journal_entry);
-            }
+            DocumentReference journalReference = database.collection(Constants.KEY_COLLECTION_JOURNALS)
+                    .document(deleteJournalId);
+            journalReference.get().addOnSuccessListener(documentSnapshot -> {
+                journalReference.delete();
+            });
+
             journalAdapter.notifyDataSetChanged();
 
             showDeleteJournalPrompt(false);
