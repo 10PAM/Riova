@@ -10,6 +10,7 @@ import androidx.fragment.app.FragmentTransaction;
 import com.example.riova.R;
 import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.PreferencesHandler;
+import com.google.firebase.auth.FirebaseAuth;
 
 /**
  * This class handles the user sign out functionality.
@@ -53,12 +54,17 @@ public class LogoutFragment extends Fragment {
 
     /**
      * Clear out local preferences to require sign-in.
-     * NEEDS (11/14/2026):
-     * Reset Journal Fragment View
-     * Create login button in user settings that moves to
+     * Resets Journal Fragment View.
+     * Saves UUID prior to clearing out preferences.
      */
     private void logoutUser() {
+        String valueUUID = preferenceHandler.getString(Constants.KEY_UUID);
+        FirebaseAuth.getInstance().signOut();
         preferenceHandler.clear();
+        preferenceHandler.putString(Constants.KEY_USER_ID, valueUUID);
+        preferenceHandler.putString(Constants.KEY_UUID, valueUUID);
+        preferenceHandler.putBoolean(Constants.KEY_SKIPPED_SIGNIN, false);
+        preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, false);
         showPage(Constants.TAG_LOGIN);
     }
 

@@ -12,10 +12,13 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.example.riova.R;
+import com.example.riova.activities.MainActivity;
 import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.PreferencesHandler;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
+import java.util.UUID;
 
 /**
  * This class handles the user registration functionality.
@@ -41,6 +44,7 @@ public class RegisterFragment extends Fragment {
     private Button buttonRegister;
     private Button buttonBack;
     private TextView messagePrompt;
+    private FirebaseAuth firebaseAuth;
 
 
     /**
@@ -52,6 +56,7 @@ public class RegisterFragment extends Fragment {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        firebaseAuth = FirebaseAuth.getInstance();
         preferenceHandler = new PreferencesHandler(getContext().getApplicationContext());
     }
 
@@ -94,35 +99,70 @@ public class RegisterFragment extends Fragment {
         });
     }
 
+
+    /**
+     * Creates a Unique local ID for users to save and access data when not signed in.
+     * NOTE: 2^122 chance of getting a duplicate, leading to data being able to retrieved
+     * by two users who generate the same ID from Firestore when online. - Mario Aguilera Piceno
+     *
+     * @return Returns a created ID.
+     */
+    private String getUUID() {
+        if (preferenceHandler.getString(Constants.KEY_UUID) != null) {
+            return preferenceHandler.getString(Constants.KEY_UUID);
+        }
+        String keyValue = UUID.randomUUID().toString();
+        preferenceHandler.putString(Constants.KEY_UUID, keyValue);
+        return keyValue;
+    }
+
     /**
      * Register's a user into firebase. Checks if their email is already in Firestore, if not,
      * it allows for new account creation. One time passcode required for verification.
      */
     private void registerUser() {
+        preferenceHandler.putString(Constants.KEY_USER_ID, getUUID());
+        if (getActivity() == null) {
+            return;
+        }
+
         loading(true);
 
-        FirebaseFirestore database = FirebaseFirestore.getInstance();
-        HashMap<String, String> user = new HashMap<>();
-        user.put(Constants.KEY_NAME, inputName.getText().toString());
-        user.put(Constants.KEY_EMAIL, inputEmail.getText().toString());
-        user.put(Constants.KEY_PASSWORD, inputPassword.getText().toString());
+        firebaseAuth.createUserWithEmailAndPassword(inputEmail.getText().toString().trim(),
+                inputPassword.getText().toString().trim())
+                .addOnCompleteListener(getActivity(), task -> {
+                    if (task.isSuccessful() && firebaseAuth.getCurrentUser() != null) {
+                        preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, true);
+                        preferenceHandler.putBoolean(Constants.KEY_SKIPPED_SIGNIN, false);
+                        FirebaseFirestore database = FirebaseFirestore.getInstance();
+                        HashMap<String, String> user = new HashMap<>();
+                        user.put(Constants.KEY_NAME, inputName.getText().toString());
+                        user.put(Constants.KEY_EMAIL, inputEmail.getText().toString());
+                        user.put(Constants.KEY_PASSWORD, inputPassword.getText().toString());
 
-        database.collection(Constants.KEY_COLLECTION_USERS)
-                .add(user)
-                .addOnSuccessListener((documentReference -> {
-                    loading(false);
+                        database.collection(Constants.KEY_COLLECTION_USERS)
+                                .add(user)
+                                .addOnSuccessListener((documentReference -> {
+                                    loading(false);
 
-                    preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, true);
-                    preferenceHandler.putString(Constants.KEY_NAME, inputName.getText().toString());
-                    preferenceHandler.putBoolean(Constants.KEY_SKIPPED_SIGNIN, false);
-                    preferenceHandler.putString(Constants.KEY_JOURNAL_OWNER_ID, documentReference.getId());
+                                    preferenceHandler.putString(Constants.KEY_NAME, inputName
+                                            .getText().toString());
+                                    preferenceHandler.putString(Constants.KEY_JOURNAL_OWNER_ID,
+                                            documentReference.getId());
 
-                    showPage(Constants.TAG_DASHBOARD);
-                    displayMessage("Created Account!");
-                    resetFields();
-                })).addOnFailureListener(exception -> {
-                    loading(false);
-                    displayMessage("Error Creating Account!");
+                                    showPage(Constants.TAG_DASHBOARD);
+                                    if (getActivity() != null) {
+                                        ((MainActivity) getActivity()).viewChange(Constants.TAG_DASHBOARD);
+                                    }
+                                    displayMessage("Created Account!");
+                                    resetFields();
+                                })).addOnFailureListener(exception -> {
+                                    loading(false);
+                                    displayMessage("Error Creating Account!");
+                                });
+                    } else {
+                        displayMessage("Error Creating Account!");
+                    }
                 });
     }
 
@@ -247,7 +287,17 @@ public class RegisterFragment extends Fragment {
     }
 
     /**
+     * Handles hiding and showing changes of this Fragment.
      *
+     * @param isHidden True if the fragment is now hidden, false otherwise.
+     */
+    @Override
+    public void onHiddenChanged(boolean isHidden) {
+        resetFields();
+    }
+
+    /**
+     * Handles this Fragment's destroyal.
      */
     @Override
     public void onDestroyView() {

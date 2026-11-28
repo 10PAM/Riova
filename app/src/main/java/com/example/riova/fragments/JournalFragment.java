@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -17,6 +18,7 @@ import com.example.riova.listeners.JournalListener;
 import com.example.riova.models.Journal;
 import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.PreferencesHandler;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentChange;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.EventListener;
@@ -44,6 +46,8 @@ public class JournalFragment extends Fragment implements JournalListener {
     private RecyclerView journalRecycler;
     View mainView;
     private FirebaseFirestore database;
+    private FirebaseAuth firebaseAuth;
+    private FirebaseAuth.AuthStateListener authStateListener;
     private String deleteJournalId = "";
     private String deleteJournalTitle = "";
 
@@ -77,8 +81,19 @@ public class JournalFragment extends Fragment implements JournalListener {
         journalAdapter = new JournalAdapter(journals, this);
         journalRecycler = mainView.findViewById(R.id.journal_recycler_view);
         journalRecycler.setAdapter(journalAdapter);
+        firebaseAuth = FirebaseAuth.getInstance();
         setListeners();
         listenForJournals();
+        authStateListener = firebaseAuth -> {
+            Toast.makeText(getActivity(), "Log in Status Changed", Toast.LENGTH_SHORT).show();
+            //resetJournals();
+        };
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        firebaseAuth.addAuthStateListener(authStateListener);
     }
 
     /**
@@ -97,21 +112,11 @@ public class JournalFragment extends Fragment implements JournalListener {
             showDeleteJournalPrompt(false);
         });
         deleteJournalYes.setOnClickListener(v -> {
-            for (int i = 0; i < journals.size(); ++i) {
-                if (journals.get(i).journalId.equals(deleteJournalId)) {
-                    journals.remove(i);
-                    break;
-                }
-            }
-
             DocumentReference journalReference = database.collection(Constants.KEY_COLLECTION_JOURNALS)
                     .document(deleteJournalId);
             journalReference.get().addOnSuccessListener(documentSnapshot -> {
                 journalReference.delete();
             });
-
-            journalAdapter.notifyDataSetChanged();
-
             showDeleteJournalPrompt(false);
         });
     }
@@ -188,6 +193,15 @@ public class JournalFragment extends Fragment implements JournalListener {
                             break;
                         }
                     }
+                } else if (documentChange.getType() == DocumentChange.Type.REMOVED) {
+                    Toast.makeText(getContext(), "Removed Entry", Toast.LENGTH_SHORT).show();
+                    for (int i = 0; i < journals.size(); ++i) {
+                        if (journals.get(i).journalId.equals(deleteJournalId)) {
+                            journals.remove(i);
+                            break;
+                        }
+                    }
+                    journalAdapter.notifyDataSetChanged();
                 }
             }
             journals.sort(Collections
@@ -202,13 +216,23 @@ public class JournalFragment extends Fragment implements JournalListener {
         }
     });
 
+    /**
+     * Resets all journal entries upon logging out.
+     */
+    private void resetJournals() {
+        int size = journals.size();
+        journals.clear();
+        journalAdapter.notifyItemRangeRemoved(0, size);
+        journalRecycler.smoothScrollToPosition(0);
+    }
 
     /**
      * Listens for any incoming User messages.
      */
     private void listenForJournals() {
         database.collection(Constants.KEY_COLLECTION_JOURNALS)
-                .whereEqualTo(Constants.KEY_JOURNAL_OWNER_ID, preferencesHandler.getString(Constants.KEY_USER_ID))
+                .whereEqualTo(Constants.KEY_JOURNAL_OWNER_ID, preferencesHandler
+                        .getString(Constants.KEY_USER_ID))
                 .addSnapshotListener(eventListener);
     }
 
@@ -227,6 +251,16 @@ public class JournalFragment extends Fragment implements JournalListener {
     }
 
     /**
+     * Handles when this Fragment's View Status Changes.
+     *
+     * @param isHidden True if the fragment is now hidden, false otherwise.
+     */
+    @Override
+    public void onHiddenChanged(boolean isHidden) {
+
+    }
+
+    /**
      * Listens for View destroyal.
      */
     @Override
@@ -234,6 +268,11 @@ public class JournalFragment extends Fragment implements JournalListener {
         super.onDestroyView();
     }
 
+    /**
+     * Handles Amending Journals.
+     *
+     * @param p_journal The journal item pressed.
+     */
     @Override
     public void onJournalClicked(Journal p_journal) {
         preferencesHandler.putString(Constants.KEY_JOURNAL_ID_APPEND, p_journal.journalId);

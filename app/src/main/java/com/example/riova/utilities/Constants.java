@@ -16,6 +16,7 @@ public class Constants {
     private static final String KEY_KEEP_LOGGED_IN = "keep_logged_in";
 
     // User profile Keys
+    public static final String KEY_UUID = "UUID";
     public static final String KEY_COLLECTION_USERS = "User";
     public static final String KEY_NAME = "name";
     public static final String KEY_EMAIL = "email";

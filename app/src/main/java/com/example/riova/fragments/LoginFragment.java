@@ -13,10 +13,14 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.example.riova.R;
+import com.example.riova.activities.MainActivity;
 import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.PreferencesHandler;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.UUID;
 
 /**
  * This class handles the user sign in functionality.
@@ -33,8 +37,8 @@ public class LoginFragment extends Fragment {
     private Button buttonSkip;
     private Button buttonResetPassword;
     private TextView messagePrompt;
-
     private PreferencesHandler preferenceHandler;
+    private FirebaseAuth firebaseAuth;
 
     public LoginFragment() {
         super(R.layout.login_screen);
@@ -50,13 +54,21 @@ public class LoginFragment extends Fragment {
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        firebaseAuth = FirebaseAuth.getInstance();
+
         preferenceHandler = new PreferencesHandler(getContext().getApplicationContext());
 
         preferenceHandler.putString(Constants.KEY_JOURNAL_ID_APPEND, ""); // Reset journal append ID
 
-        if (preferenceHandler.getBoolean(Constants.KEY_IS_SIGNED_IN) ||
-                preferenceHandler.getBoolean(Constants.KEY_SKIPPED_SIGNIN)) {
+        // app ID for local Firestore app data use
+        // create and save local ID into preferences, and that is owner of journals
+        preferenceHandler.putString(Constants.KEY_UUID, getUUID());
+
+        // Handles user's recurrent ability to re-use app without re-prompting login screen
+        if (preferenceHandler.getBoolean(Constants.KEY_IS_SIGNED_IN)) {
             showPage(Constants.TAG_DASHBOARD);
+        } else if (preferenceHandler.getBoolean(Constants.KEY_SKIPPED_SIGNIN)) {
+            skippedSignIn();
         }
 
         buttonLogin = view.findViewById(R.id.button_loginLogin);
@@ -75,13 +87,7 @@ public class LoginFragment extends Fragment {
         });
 
         buttonSkip.setOnClickListener(v -> {
-
-            if (preferenceHandler.getBoolean(Constants.KEY_SKIPPED_SIGNIN)) {
-                showPage(Constants.TAG_SETTINGS);
-            } else {
-                showPage(Constants.TAG_DASHBOARD);
-            }
-            preferenceHandler.putBoolean(Constants.KEY_SKIPPED_SIGNIN, true);
+            skippedSignIn();
         });
 
         buttonRegister.setOnClickListener(v -> {
@@ -94,30 +100,69 @@ public class LoginFragment extends Fragment {
     }
 
     /**
+     * Handles skipped sign-in setup.
+     */
+    private void skippedSignIn() {
+        showPage(Constants.TAG_DASHBOARD);
+        preferenceHandler.putBoolean(Constants.KEY_SKIPPED_SIGNIN, true);
+        preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, false);
+        preferenceHandler.putString(Constants.KEY_USER_ID, getUUID());
+    }
+
+    /**
+     * Creates a Unique local ID for users to save and access data when not signed in.
+     * NOTE: 2^122 chance of getting a duplicate, leading to data being able to retrieved
+     * by two users who generate the same ID from Firestore when online. - Mario Aguilera Piceno
+     *
+     * @return Returns a created ID.
+     */
+    private String getUUID() {
+        if (preferenceHandler.getString(Constants.KEY_UUID) != null) {
+            return preferenceHandler.getString(Constants.KEY_UUID);
+        }
+        String keyValue = UUID.randomUUID().toString();
+        preferenceHandler.putString(Constants.KEY_UUID, keyValue);
+        return keyValue;
+    }
+
+    /**
      * Searches database for valid user sign in credentials.
      */
     private void loginUser() {
+        if (getActivity() == null) {
+            return;
+        }
+
         loading(true);
-        FirebaseFirestore database = FirebaseFirestore.getInstance();
-        database.collection(Constants.KEY_COLLECTION_USERS)
-                .whereEqualTo(Constants.KEY_EMAIL, inputEmail.getText().toString())
-                .whereEqualTo(Constants.KEY_PASSWORD, inputPassword.getText().toString())
-                .get()
-                .addOnCompleteListener(task -> {
-                    if (task.isSuccessful() && task.getResult() != null && task.getResult().getDocuments().size() > 0) {
-                        DocumentSnapshot documentSnapshot = task.getResult().getDocuments().get(0);
 
-                        preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, true);
-                        preferenceHandler.putString(Constants.KEY_USER_ID, documentSnapshot.getId());
-                        preferenceHandler.putString(Constants.KEY_NAME, documentSnapshot.getString(Constants.KEY_NAME));
-                        preferenceHandler.putString(Constants.KEY_JOURNAL_OWNER_ID, documentSnapshot.getId());
+        firebaseAuth.signInWithEmailAndPassword(inputEmail.getText().toString().trim(),
+                inputPassword.getText().toString().trim()).addOnCompleteListener(getActivity(), task -> {
+            if (task.isSuccessful()) {
+                preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, true);
+                preferenceHandler.putBoolean(Constants.KEY_SKIPPED_SIGNIN, false);
+                FirebaseFirestore database = FirebaseFirestore.getInstance();
+                database.collection(Constants.KEY_COLLECTION_USERS)
+                        .whereEqualTo(Constants.KEY_EMAIL, inputEmail.getText().toString().trim())
+                        .whereEqualTo(Constants.KEY_PASSWORD, inputPassword.getText().toString().trim())
+                        .get()
+                        .addOnCompleteListener(taskB -> {
+                            if (taskB.isSuccessful() && taskB.getResult() != null && taskB.getResult().getDocuments().size() > 0) {
+                                DocumentSnapshot documentSnapshot = taskB.getResult().getDocuments().get(0);
 
-                        showPage(Constants.TAG_DASHBOARD);
-                        displayMessage("Created Account!");
-                    } else {
-                        loading(false);
-                    }
-                });
+                                preferenceHandler.putString(Constants.KEY_USER_ID, documentSnapshot.getId());
+                                preferenceHandler.putString(Constants.KEY_NAME, documentSnapshot.getString(Constants.KEY_NAME));
+                                preferenceHandler.putString(Constants.KEY_JOURNAL_OWNER_ID, documentSnapshot.getId());
+
+                                showPage(Constants.TAG_DASHBOARD);
+                                displayMessage("Logged In!");
+                            } else {
+                                loading(false);
+                            }
+                        });
+            } else {
+                displayMessage("Error Signing In!");
+            }
+        });
     }
 
     /**
@@ -149,6 +194,7 @@ public class LoginFragment extends Fragment {
             displayMessage("Please Enter your Password");
             return false;
         } else {
+            displayMessage("");
             return true;
         }
     }
@@ -173,11 +219,37 @@ public class LoginFragment extends Fragment {
         for (int i = 0; i < Constants.page_tag_array.length; ++i) {
             transaction.hide(fragmentManager.findFragmentByTag(Constants.page_tag_array[i]));
         }
+        if (getActivity() != null) {
+            ((MainActivity) getActivity()).viewChange(tag);
+        }
         transaction.show(fragmentManager.findFragmentByTag(tag));
         transaction.commit();
     }
 
+    /**
+     * Resets all UI when View is re-shown.
+     */
+    private void resetPage() {
+        // reset button visibility and display message
+        displayMessage("");
+        inputEmail.setText("");
+        inputPassword.setText("");
+        loading(false);
+    }
 
+    /**
+     * Handles the View's Hidden Status Changed. (Detect When View is Shown Again).
+     *
+     * @param isHidden True if the fragment is now hidden, false otherwise.
+     */
+    @Override
+    public void onHiddenChanged(boolean isHidden) {
+        resetPage();
+    }
+
+    /**
+     * Handles this Fragment's Destroyal.
+     */
     @Override
     public void onDestroyView() {
         super.onDestroyView();

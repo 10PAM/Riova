@@ -28,7 +28,6 @@ public class JournalAdapter extends RecyclerView.Adapter<JournalAdapter.Journals
 
     private final List<Journal> journals;
     private final JournalListener journalListener;
-    private PreferencesHandler preferencesHandler;
 
     /**
      * Constructs the Journal Adapter.
@@ -52,7 +51,6 @@ public class JournalAdapter extends RecyclerView.Adapter<JournalAdapter.Journals
     @NonNull
     @Override
     public JournalsViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        preferencesHandler = new PreferencesHandler(parent.getContext());
         return new JournalsViewHolder(LayoutInflater.from(parent.getContext()).inflate(
                 R.layout.journals_activity,
                 parent,

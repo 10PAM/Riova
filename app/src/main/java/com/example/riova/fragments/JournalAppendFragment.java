@@ -175,7 +175,7 @@ public class JournalAppendFragment extends Fragment {
      */
     private void retrieveJournal() {
         journalId = preferencesHandler.getString(Constants.KEY_JOURNAL_ID_APPEND);
-        if (!preferencesHandler.getString(Constants.KEY_JOURNAL_ID_APPEND).isEmpty()) {
+        if ( journalId != null && !journalId.isEmpty()) {
             DocumentReference journalReference = database.collection(Constants.KEY_COLLECTION_JOURNALS)
                     .document(journalId);
             journalReference.get().addOnSuccessListener(documentSnapshot -> {

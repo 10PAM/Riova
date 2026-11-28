@@ -73,6 +73,16 @@ public class MainActivity extends AppCompatActivity {
                     .commitNow();
         }
 
+        // Setup initial page. NOTE: setInitialView() called once only before viewChange().
+        initializeViews();
+        setListeners();
+        setInitialView(currentPage);
+    }
+
+    /**
+     * Initializes all views.
+     */
+    private void initializeViews() {
         // Initialize navigation objects
         button_dashboard = findViewById(R.id.button_dashboard);
         button_mindful = findViewById(R.id.button_mindfullness);
@@ -81,27 +91,36 @@ public class MainActivity extends AppCompatActivity {
         button_genwell = findViewById(R.id.button_genwell);
         button_settings = findViewById(R.id.button_settings);
         header_active_title = findViewById(R.id.header_description);
+    }
 
-        // Setup initial page. NOTE: setInitialView() called once only before viewChange().
-        setInitialView(button_dashboard, currentPage);
-        header_active_title.setText(button_dashboard.getContentDescription());
-
+    /**
+     * Sets all user-facing UI listeners.
+     */
+    private void setListeners() {
         // Define footer navigation buttons' functionality
-        button_dashboard.setOnClickListener(v -> viewChange(button_dashboard, Constants.TAG_DASHBOARD));
-        button_settings.setOnClickListener(v -> viewChange(button_settings, Constants.TAG_SETTINGS));
-        button_mindful.setOnClickListener(v -> viewChange(button_mindful, Constants.TAG_MINDFULNESS));
-        button_journal.setOnClickListener(v -> viewChange(button_journal, Constants.TAG_JOURNAL));
-        button_meditation.setOnClickListener(v -> viewChange(button_meditation, Constants.TAG_MEDITATION));
-        button_genwell.setOnClickListener(v -> viewChange(button_genwell, Constants.TAG_GENWELL));
+        button_dashboard.setOnClickListener(v -> viewChange(Constants.TAG_DASHBOARD));
+        button_settings.setOnClickListener(v -> viewChange(Constants.TAG_SETTINGS));
+        button_mindful.setOnClickListener(v -> viewChange(Constants.TAG_MINDFULNESS));
+        button_journal.setOnClickListener(v -> viewChange(Constants.TAG_JOURNAL));
+        button_meditation.setOnClickListener(v -> viewChange(Constants.TAG_MEDITATION));
+        button_genwell.setOnClickListener(v -> viewChange(Constants.TAG_GENWELL));
     }
 
     /**
      * Sets the initial view of the app.
      *
-     * @param button the button clicked.
      * @param PAGE_TAG the tag of the initial page.
      */
-    private void setInitialView(ImageButton button, final String PAGE_TAG) {
+    private void setInitialView(final String PAGE_TAG) {
+        ImageButton button = getCorrespondingPageButton(PAGE_TAG);
+
+        if (button == null) {
+            return;
+        }
+
+        // Sets navigation header title to corresponding page's title
+        header_active_title.setText(button.getContentDescription());
+
         // Resets active button images
         button_dashboard.setImageResource(R.drawable.inactive_button);
         button_mindful.setImageResource(R.drawable.inactive_button);
@@ -132,12 +151,43 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
+     * Retrieves the corresponding navigation button to the page being opened.
+     *
+     * @param TAG_FRAGMENT The TAG of the Fragment being Opened.
+     * @return Returns the corresponding image button if found; else returns null.
+     */
+    private ImageButton getCorrespondingPageButton(String TAG_FRAGMENT) {
+        if (TAG_FRAGMENT.equals(Constants.TAG_DASHBOARD)) {
+            return button_dashboard;
+        } else if (TAG_FRAGMENT.equals(Constants.TAG_SETTINGS)) {
+            return button_settings;
+        } else if (TAG_FRAGMENT.equals(Constants.TAG_MINDFULNESS)) {
+            return button_mindful;
+        } else if (TAG_FRAGMENT.equals(Constants.TAG_JOURNAL)) {
+            return button_journal;
+        } else if (TAG_FRAGMENT.equals(Constants.TAG_MEDITATION)) {
+            return button_meditation;
+        } else if (TAG_FRAGMENT.equals(Constants.TAG_GENWELL)) {
+            return button_genwell;
+        } else {
+            return null; // Worst case
+        }
+    }
+
+    /**
      * Changes the view following navigation button click.
      *
-     * @param button the button clicked (active)
      * @param TAG_FRAGMENT the TAG of page being shown.
      */
-    private void viewChange(ImageButton button, final String TAG_FRAGMENT) {
+    public void viewChange(final String TAG_FRAGMENT) {
+        if (TAG_FRAGMENT.isEmpty()) {
+            return; // Worst Case!
+        }
+        ImageButton button = getCorrespondingPageButton(TAG_FRAGMENT);
+        if (button == null) {
+            return;
+        }
+
         // Prevents reopening the same page
         if (TAG_FRAGMENT.equals(this.currentPage)) {
             return;
