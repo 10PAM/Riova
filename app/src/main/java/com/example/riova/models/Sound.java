@@ -9,7 +9,6 @@ public class Sound {
     private final String name;
     private final String description;
     private final int resourceId;
-    private boolean favorite;
 
     /**
      * creates a new sound
@@ -22,7 +21,6 @@ public class Sound {
         this.name = name;
         this.description = description;
         this.resourceId = resourceId;
-        this.favorite = false;
     }
 
     /**
@@ -50,24 +48,6 @@ public class Sound {
      */
     public int getResourceId() {
         return resourceId;
-    }
-
-    /**
-     * returns whether the user has marked this sound as a favorite or not
-     *
-     * @return {@code true} if the sound is set as favorite, or {@code false} if false
-     */
-    public boolean isFavorite() {
-        return favorite;
-    }
-
-    /**
-     * marks or unmarks sound as favorite
-     *
-     * @param favorite {@code true} mark favorite, {@code false} unmark favorite
-     */
-    public void setFavorite(boolean favorite) {
-        this.favorite = favorite;
     }
 
     @Override

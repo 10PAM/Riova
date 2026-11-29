@@ -77,9 +77,5 @@ public class SoundPlayer {
         }
     }
 
-    // returns whether a sound is playing or not.
-    public boolean isPlaying() {
-        return mediaPlayer != null && mediaPlayer.isPlaying();
-    }
 }
 

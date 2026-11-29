@@ -37,7 +37,6 @@ public class MeditationTimer {
     /**
      * Starts a new session and replaces any other session
      *
-     *
      * @param durationMillis the duration of the session
      *
      * @throws IllegalArgumentException if the duration is zero or negative
@@ -87,11 +86,6 @@ public class MeditationTimer {
     //returns whether the session is paused
     public boolean isPaused() {
         return !running && remainingMillis > 0;
-    }
-
-    //returns the time left in the current session
-    public long getRemainingMillis() {
-        return remainingMillis;
     }
 
     //formats the duration to minutes and seconds
