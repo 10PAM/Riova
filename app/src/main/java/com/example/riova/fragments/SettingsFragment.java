@@ -285,7 +285,37 @@ public class SettingsFragment extends Fragment {
         if (!hidden) {
             updateSignInOutButton();
             showPage(Constants.TAG_SETTINGS);
+            refreshUsernameFromCloud();
         }
+    }
+
+    /**
+     * When the page becomes visible again, re-check the signed-in user's
+     * username in Firestore and update the field. Preferences are cleared on
+     * logout, so after a user signs back in the locally stored username is
+     * empty until it is pulled from their account again. Does nothing for a
+     * guest. This complements the pull done in onViewCreated, which only runs
+     * once because fragments are created a single time at startup.
+     */
+    private void refreshUsernameFromCloud() {
+        if (preferencesSync == null
+                || !preferencesHandler.getBoolean(Constants.KEY_IS_SIGNED_IN)) {
+            return;
+        }
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        preferencesSync.pull(() -> {
+            if (!isAdded()) {
+                return;
+            }
+            SharedPreferences prefs = requireContext().getSharedPreferences(PREFS, 0);
+            EditText usernameField = view.findViewById(R.id.edit_username);
+            if (usernameField != null) {
+                usernameField.setText(prefs.getString(KEY_USERNAME, ""));
+            }
+        });
     }
 
     @Override

@@ -7,6 +7,7 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
@@ -24,6 +25,7 @@ import com.example.riova.fragments.RegisterFragment;
 import com.example.riova.fragments.ResetPasswordFragment;
 import com.example.riova.fragments.SettingsFragment;
 import com.example.riova.utilities.Constants;
+import com.example.riova.utilities.FontScaler;
 
 /**
  * Entry class.
@@ -215,8 +217,17 @@ public class MainActivity extends AppCompatActivity {
         FragmentManager fragmentManager = getSupportFragmentManager();
         FragmentTransaction transaction = fragmentManager.beginTransaction();
         transaction.hide(fragmentManager.findFragmentByTag(currentPage));
-        transaction.show(fragmentManager.findFragmentByTag(TAG_FRAGMENT));
+        Fragment shownFragment = fragmentManager.findFragmentByTag(TAG_FRAGMENT);
+        transaction.show(shownFragment);
         currentPage = TAG_FRAGMENT;
         transaction.commit();
+
+        // Re-apply the saved font-size setting to the page we just switched to.
+        // Fragments are created once at startup, so their own onViewCreated
+        // scaling runs only then; without this, a font-size change made in
+        // Settings would not take effect on other pages until the app restarts.
+        if (shownFragment != null && shownFragment.getView() != null) {
+            FontScaler.applyFromPrefs(shownFragment.getView(), this);
+        }
     }
 }
