@@ -161,6 +161,8 @@ public class MeditationFragment extends Fragment implements MeditationTimer.List
         list.add(new Sound("Rain", "Soft steady rainfall", R.raw.rain));
         list.add(new Sound("Ocean", "Gentle waves on the shore", R.raw.ocean));
         list.add(new Sound("Forest", "Birds and rustling leaves", R.raw.forest));
+        list.add(new Sound("Campfire", "Crackling logs by a warm fire", R.raw.campfire));
+        list.add(new Sound("Spiritual", "Soft ambient relaxation remix", R.raw.spiritual));
         return list;
     }
 
