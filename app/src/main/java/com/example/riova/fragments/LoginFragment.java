@@ -65,8 +65,12 @@ public class LoginFragment extends Fragment {
         // create and save local ID into preferences, and that is owner of journals
         preferenceHandler.putString(Constants.KEY_UUID, getUUID());
 
-        // Handles user's recurrent ability to re-use app without re-prompting login screen
-        if (preferenceHandler.getBoolean(Constants.KEY_IS_SIGNED_IN)) {
+        // Only skip the login screen automatically when the user is signed in
+        // AND has turned on "Keep me logged in" in Settings. If that setting is
+        // off, the login screen is shown on every launch even though a previous
+        // session exists, so the user has to sign in again.
+        if (preferenceHandler.getBoolean(Constants.KEY_IS_SIGNED_IN)
+                && preferenceHandler.getBoolean(Constants.KEY_KEEP_LOGGED_IN)) {
             showPage(Constants.TAG_DASHBOARD);
         } else if (preferenceHandler.getBoolean(Constants.KEY_SKIPPED_SIGNIN)) {
             skippedSignIn();

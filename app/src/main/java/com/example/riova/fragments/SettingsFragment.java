@@ -7,14 +7,18 @@ About: User Settings page. Loads and saves the user's preferences - username,
        theme (dark/light), font size, master volume, reminders, and
        "keep me logged in" - using SharedPreferences for local storage.
 
-       Storage is kept behind simple get/save helpers so the same values can
-       later be synced to the account (Firebase) when the user is signed in,
-       without changing the UI code. The existing Sign Out action is preserved.
+       When the user is signed in, the values are also synced to their account
+       in Firestore through PreferencesSync (pulled when the page opens and
+       pushed whenever a setting changes); guests keep using the local copy
+       only. The existing sign in/out action is preserved.
 */
 
 package com.example.riova.fragments;
 
+import android.Manifest;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -22,8 +26,11 @@ import android.widget.EditText;
 import android.widget.SeekBar;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
@@ -31,6 +38,9 @@ import androidx.fragment.app.FragmentTransaction;
 import com.example.riova.R;
 import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.PreferencesHandler;
+import com.example.riova.utilities.PreferencesSync;
+import com.example.riova.utilities.FontScaler;
+import com.example.riova.utilities.ReminderScheduler;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 public class SettingsFragment extends Fragment {
@@ -45,7 +55,18 @@ public class SettingsFragment extends Fragment {
     private static final String KEY_KEEP_LOGGED_IN = "keep_logged_in";
 
     PreferencesHandler preferencesHandler;
+    PreferencesSync preferencesSync;
     Button sign_in_out_button;
+
+    // Launcher for the Android 13+ notification permission request. Registered
+    // here (at construction) as required before the fragment is started.
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted && isAdded()) {
+                    Toast.makeText(requireContext(),
+                            R.string.reminder_permission_denied, Toast.LENGTH_LONG).show();
+                }
+            });
 
     public SettingsFragment() {
         super(R.layout.settings);
@@ -56,16 +77,28 @@ public class SettingsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         preferencesHandler = new PreferencesHandler(getContext());
+        preferencesSync = new PreferencesSync(requireContext());
 
         SharedPreferences prefs =
                 requireContext().getSharedPreferences(PREFS, 0);
 
-        setupUsername(view, prefs);
-        setupTheme(view, prefs);
-        setupFontSize(view, prefs);
-        setupVolume(view, prefs);
-        setupReminders(view, prefs);
-        setupKeepLoggedIn(view, prefs);
+        // Pull the signed-in user's saved preferences from the cloud first,
+        // then bind the controls so they reflect the account's values. For a
+        // guest this callback runs immediately with the local values.
+        preferencesSync.pull(() -> {
+            if (!isAdded()) {
+                return;
+            }
+            setupUsername(view, prefs);
+            setupTheme(view, prefs);
+            setupFontSize(view, prefs);
+            setupVolume(view, prefs);
+            setupReminders(view, prefs);
+            setupKeepLoggedIn(view, prefs);
+
+            // Apply the saved font-size setting to this page.
+            FontScaler.apply(view, prefs.getInt(KEY_FONT_SIZE, 1));
+        });
 
         // Existing sign-out action from the scaffold.
         sign_in_out_button = view.findViewById(R.id.button_sign_in_out);
@@ -90,6 +123,7 @@ public class SettingsFragment extends Fragment {
         saveButton.setOnClickListener(v -> {
             String username = usernameField.getText().toString().trim();
             prefs.edit().putString(KEY_USERNAME, username).apply();
+            preferencesSync.push();
             Toast.makeText(requireContext(),
                     R.string.settings_username_saved, Toast.LENGTH_SHORT).show();
         });
@@ -107,6 +141,7 @@ public class SettingsFragment extends Fragment {
         themeSwitch.setChecked(dark);
         themeSwitch.setOnCheckedChangeListener((button, isChecked) -> {
             prefs.edit().putBoolean(KEY_THEME_DARK, isChecked).apply();
+            preferencesSync.push();
             applyTheme(isChecked);
         });
     }
@@ -130,6 +165,9 @@ public class SettingsFragment extends Fragment {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
                 prefs.edit().putInt(KEY_FONT_SIZE, seekBar.getProgress()).apply();
+                preferencesSync.push();
+                // Update this page's text size immediately for live feedback.
+                FontScaler.apply(view, seekBar.getProgress());
             }
         });
     }
@@ -144,18 +182,52 @@ public class SettingsFragment extends Fragment {
             @Override
             public void onStopTrackingTouch(SeekBar seekBar) {
                 prefs.edit().putInt(KEY_VOLUME, seekBar.getProgress()).apply();
+                preferencesSync.push();
             }
         });
     }
 
     /**
-     * Loads and saves whether reminders are enabled.
+     * Loads and saves whether reminders are enabled, and actually schedules or
+     * cancels the daily reminder notification to match. When turning reminders
+     * on, requests the notification permission on Android 13+.
      */
     private void setupReminders(View view, SharedPreferences prefs) {
         MaterialSwitch reminders = view.findViewById(R.id.switch_reminders);
-        reminders.setChecked(prefs.getBoolean(KEY_REMINDERS, false));
-        reminders.setOnCheckedChangeListener((button, isChecked) ->
-                prefs.edit().putBoolean(KEY_REMINDERS, isChecked).apply());
+        boolean enabled = prefs.getBoolean(KEY_REMINDERS, false);
+        reminders.setChecked(enabled);
+
+        // If reminders were left on from a previous session, make sure the
+        // daily alarm is actually scheduled.
+        if (enabled) {
+            ReminderScheduler.schedule(requireContext());
+        }
+
+        reminders.setOnCheckedChangeListener((button, isChecked) -> {
+            prefs.edit().putBoolean(KEY_REMINDERS, isChecked).apply();
+            preferencesSync.push();
+
+            if (isChecked) {
+                requestNotificationPermissionIfNeeded();
+                ReminderScheduler.schedule(requireContext());
+            } else {
+                ReminderScheduler.cancel(requireContext());
+            }
+        });
+    }
+
+    /**
+     * On Android 13+ (API 33) asks for the POST_NOTIFICATIONS permission if it
+     * has not already been granted. On older versions the permission is granted
+     * at install time, so nothing is needed.
+     */
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(requireContext(),
+                        Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     /**
@@ -164,8 +236,10 @@ public class SettingsFragment extends Fragment {
     private void setupKeepLoggedIn(View view, SharedPreferences prefs) {
         MaterialSwitch keepLoggedIn = view.findViewById(R.id.switch_keep_logged_in);
         keepLoggedIn.setChecked(prefs.getBoolean(KEY_KEEP_LOGGED_IN, false));
-        keepLoggedIn.setOnCheckedChangeListener((button, isChecked) ->
-                prefs.edit().putBoolean(KEY_KEEP_LOGGED_IN, isChecked).apply());
+        keepLoggedIn.setOnCheckedChangeListener((button, isChecked) -> {
+            prefs.edit().putBoolean(KEY_KEEP_LOGGED_IN, isChecked).apply();
+            preferencesSync.push();
+        });
     }
 
     /**
