@@ -46,7 +46,6 @@ public class JournalFragment extends Fragment implements JournalListener {
     private RecyclerView journalRecycler;
     View mainView;
     private FirebaseFirestore database;
-    private FirebaseAuth firebaseAuth;
     private FirebaseAuth.AuthStateListener authStateListener;
     private String deleteJournalId = "";
     private String deleteJournalTitle = "";
@@ -81,19 +80,16 @@ public class JournalFragment extends Fragment implements JournalListener {
         journalAdapter = new JournalAdapter(journals, this);
         journalRecycler = mainView.findViewById(R.id.journal_recycler_view);
         journalRecycler.setAdapter(journalAdapter);
-        firebaseAuth = FirebaseAuth.getInstance();
         setListeners();
-        listenForJournals();
-        authStateListener = firebaseAuth -> {
-            Toast.makeText(getActivity(), "Log in Status Changed", Toast.LENGTH_SHORT).show();
-            //resetJournals();
-        };
+        resetJournals();
     }
 
+    /**
+     * Handles functionality when app starts properly
+     */
     @Override
     public void onStart() {
         super.onStart();
-        firebaseAuth.addAuthStateListener(authStateListener);
     }
 
     /**
@@ -216,6 +212,9 @@ public class JournalFragment extends Fragment implements JournalListener {
         }
     });
 
+    // Handles journal listener for recycler
+    com.google.firebase.firestore.ListenerRegistration journalMainListener;
+
     /**
      * Resets all journal entries upon logging out.
      */
@@ -224,13 +223,17 @@ public class JournalFragment extends Fragment implements JournalListener {
         journals.clear();
         journalAdapter.notifyItemRangeRemoved(0, size);
         journalRecycler.smoothScrollToPosition(0);
+        if (journalMainListener != null) {
+            journalMainListener.remove();
+        }
+        listenForJournals();
     }
 
     /**
      * Listens for any incoming User messages.
      */
     private void listenForJournals() {
-        database.collection(Constants.KEY_COLLECTION_JOURNALS)
+        journalMainListener = database.collection(Constants.KEY_COLLECTION_JOURNALS)
                 .whereEqualTo(Constants.KEY_JOURNAL_OWNER_ID, preferencesHandler
                         .getString(Constants.KEY_USER_ID))
                 .addSnapshotListener(eventListener);
@@ -257,7 +260,9 @@ public class JournalFragment extends Fragment implements JournalListener {
      */
     @Override
     public void onHiddenChanged(boolean isHidden) {
-
+        if (!isHidden) {
+            resetJournals();
+        }
     }
 
     /**

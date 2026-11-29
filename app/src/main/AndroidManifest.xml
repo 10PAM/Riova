@@ -12,6 +12,7 @@
         android:theme="@style/Theme.Riova">
         <activity
             android:name=".activities.MainActivity"
+            android:screenOrientation="portrait"
             android:exported="true"
             android:theme="@style/Theme.Riova"
             android:windowSoftInputMode="adjustResize">

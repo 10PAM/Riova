@@ -161,7 +161,8 @@ public class RegisterFragment extends Fragment {
                                     displayMessage("Error Creating Account!");
                                 });
                     } else {
-                        displayMessage("Error Creating Account!");
+                        displayMessage("Error Creating Account. User With Same Email May Exist Already!");
+                        loading(false);
                     }
                 });
     }
@@ -174,6 +175,7 @@ public class RegisterFragment extends Fragment {
         inputEmail.setText("");
         inputPassword.setText("");
         displayMessage("");
+        loading(false);
     }
 
     /**
@@ -293,7 +295,9 @@ public class RegisterFragment extends Fragment {
      */
     @Override
     public void onHiddenChanged(boolean isHidden) {
-        resetFields();
+        if (!isHidden) {
+            resetFields();
+        }
     }
 
     /**

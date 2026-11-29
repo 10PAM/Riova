@@ -216,13 +216,4 @@ public class MainActivity extends AppCompatActivity {
         currentPage = TAG_FRAGMENT;
         transaction.commit();
     }
-
-    /**
-     * Retrieves the current page.
-     *
-     * @return Returns current page.
-     */
-    private String getPreviousPage() {
-        return this.currentPage;
-    }
 }

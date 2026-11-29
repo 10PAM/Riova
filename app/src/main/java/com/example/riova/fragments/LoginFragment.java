@@ -6,6 +6,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -106,7 +107,10 @@ public class LoginFragment extends Fragment {
         showPage(Constants.TAG_DASHBOARD);
         preferenceHandler.putBoolean(Constants.KEY_SKIPPED_SIGNIN, true);
         preferenceHandler.putBoolean(Constants.KEY_IS_SIGNED_IN, false);
-        preferenceHandler.putString(Constants.KEY_USER_ID, getUUID());
+        if (preferenceHandler.getString(Constants.KEY_UUID) == null) {
+            Toast.makeText(getContext(), "UUID IS NULL?", Toast.LENGTH_SHORT).show();
+            preferenceHandler.putString(Constants.KEY_USER_ID, getUUID());
+        }
     }
 
     /**
@@ -161,6 +165,7 @@ public class LoginFragment extends Fragment {
                         });
             } else {
                 displayMessage("Error Signing In!");
+                loading(false);
             }
         });
     }

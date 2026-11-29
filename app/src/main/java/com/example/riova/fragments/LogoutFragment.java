@@ -2,6 +2,8 @@ package com.example.riova.fragments;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
+
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -22,6 +24,7 @@ public class LogoutFragment extends Fragment {
     }
 
     private PreferencesHandler preferenceHandler;
+    private FirebaseAuth firebaseAuth;
 
     /**
      * Memory management from
@@ -32,6 +35,8 @@ public class LogoutFragment extends Fragment {
      */
     public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        firebaseAuth = FirebaseAuth.getInstance();
 
         preferenceHandler = new PreferencesHandler(getContext().getApplicationContext());
 
@@ -59,7 +64,7 @@ public class LogoutFragment extends Fragment {
      */
     private void logoutUser() {
         String valueUUID = preferenceHandler.getString(Constants.KEY_UUID);
-        FirebaseAuth.getInstance().signOut();
+        firebaseAuth.signOut();
         preferenceHandler.clear();
         preferenceHandler.putString(Constants.KEY_USER_ID, valueUUID);
         preferenceHandler.putString(Constants.KEY_UUID, valueUUID);

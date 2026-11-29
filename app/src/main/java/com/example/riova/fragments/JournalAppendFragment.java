@@ -49,7 +49,7 @@ public class JournalAppendFragment extends Fragment {
         preferencesHandler = new PreferencesHandler(getContext());
         setListeners();
         database = FirebaseFirestore.getInstance();
-        journalId = preferencesHandler.getString(Constants.KEY_JOURNAL_ID_APPEND);
+        resetJournalId();
     }
 
     /**
@@ -99,6 +99,18 @@ public class JournalAppendFragment extends Fragment {
     }
 
     /**
+     * Resets the Journal ID.
+     */
+    private void resetJournalId() {
+        if (preferencesHandler.getString(Constants.KEY_JOURNAL_ID_APPEND) != null
+                && !preferencesHandler.getString(Constants.KEY_JOURNAL_ID_APPEND).isEmpty()) {
+            journalId = preferencesHandler.getString(Constants.KEY_JOURNAL_ID_APPEND);
+        } else {
+            journalId = "";
+        }
+    }
+
+    /**
      * Resets JournalAppend Fragment
      */
     private void resetJournalAppend() {
@@ -144,7 +156,9 @@ public class JournalAppendFragment extends Fragment {
      */
     private void saveJournal() {
         if (isModified()) {
-
+            if (journalId == null) {
+                journalId = "";
+            }
             if (journalId.isEmpty()) {
                 HashMap<String, Object> journalEntry = new HashMap<>();
                 journalEntry.put(Constants.KEY_JOURNAL_OWNER_ID, preferencesHandler
@@ -211,6 +225,7 @@ public class JournalAppendFragment extends Fragment {
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
         if (!hidden) {
+            resetJournalId();
             resetJournalAppend();
             retrieveJournal();
         }

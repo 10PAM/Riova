@@ -72,9 +72,10 @@ public class SettingsFragment extends Fragment {
         updateSignInOutButton();
         sign_in_out_button.setOnClickListener(v -> {
             if (preferencesHandler.getBoolean(Constants.KEY_IS_SIGNED_IN)) {
-                preferencesHandler.clear();
+                showPage(Constants.TAG_LOGOUT);
+            } else {
+                showPage(Constants.TAG_LOGIN);
             }
-            showPage(Constants.TAG_LOGIN);
         });
     }
 
@@ -187,9 +188,9 @@ public class SettingsFragment extends Fragment {
      */
     private void updateSignInOutButton() {
         if (preferencesHandler.getBoolean(Constants.KEY_IS_SIGNED_IN)) {
-            sign_in_out_button.setText("Sign Out");
+            sign_in_out_button.setText("LOGOUT");
         } else {
-            sign_in_out_button.setText("Sign In");
+            sign_in_out_button.setText("LOGIN");
         }
     }
 
