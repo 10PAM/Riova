@@ -37,7 +37,6 @@ import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.FontScaler;
 
 import org.json.JSONArray;
-import org.json.JSONException;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -51,7 +50,6 @@ public class MindfulnessFragment extends Fragment {
     private static final String KEY_DATE = "mindfulness_date";
     private static final String KEY_MOTIVATIONAL = "mindfulness_motivational_index";
     private static final String KEY_ENCOURAGEMENT = "mindfulness_encouragement_index";
-    private static final String KEY_FAVORITES = "favorite_quotes";
 
     // The quotes currently shown (used by Share and Save).
     private String currentMotivational = "";
@@ -77,6 +75,9 @@ public class MindfulnessFragment extends Fragment {
 
         // Apply the user's saved font-size setting to this page.
         FontScaler.applyFromPrefs(view, requireContext());
+
+        // Merge any cloud-saved favorites into local storage (signed-in only).
+        ActivityLog.pullFavorites(requireContext(), () -> { });
     }
 
     /**
@@ -172,11 +173,10 @@ public class MindfulnessFragment extends Fragment {
      */
     private void setupFavorites(View view) {
         view.findViewById(R.id.button_save_favorite).setOnClickListener(v -> {
-            JSONArray favorites = loadFavorites();
-            addFavorite(favorites, currentMotivational);
-            addFavorite(favorites, currentEncouragement);
-            requireContext().getSharedPreferences(PREFS, 0).edit()
-                    .putString(KEY_FAVORITES, favorites.toString()).apply();
+            // Saves locally and, when signed in, syncs to Firestore
+            // (additional.favorite_quotes).
+            ActivityLog.addFavorite(requireContext(), currentMotivational);
+            ActivityLog.addFavorite(requireContext(), currentEncouragement);
             Toast.makeText(requireContext(),
                     R.string.mindfulness_saved_toast, Toast.LENGTH_SHORT).show();
         });
@@ -185,31 +185,8 @@ public class MindfulnessFragment extends Fragment {
                 .setOnClickListener(v -> showFavoritesDialog());
     }
 
-    private JSONArray loadFavorites() {
-        String raw = requireContext().getSharedPreferences(PREFS, 0)
-                .getString(KEY_FAVORITES, "[]");
-        try {
-            return new JSONArray(raw);
-        } catch (JSONException e) {
-            return new JSONArray();
-        }
-    }
-
-    /** Adds a quote if it is non-empty and not already saved. */
-    private void addFavorite(JSONArray favorites, String quote) {
-        if (quote == null || quote.trim().isEmpty()) {
-            return;
-        }
-        for (int i = 0; i < favorites.length(); i++) {
-            if (quote.equals(favorites.optString(i))) {
-                return;
-            }
-        }
-        favorites.put(quote);
-    }
-
     private void showFavoritesDialog() {
-        JSONArray favorites = loadFavorites();
+        JSONArray favorites = ActivityLog.getFavorites(requireContext());
         if (favorites.length() == 0) {
             Toast.makeText(requireContext(),
                     R.string.mindfulness_favorites_empty, Toast.LENGTH_SHORT).show();
@@ -226,8 +203,7 @@ public class MindfulnessFragment extends Fragment {
                 .setItems(items, null)
                 .setNegativeButton(R.string.mindfulness_close, null)
                 .setPositiveButton(R.string.mindfulness_clear, (dialog, which) -> {
-                    requireContext().getSharedPreferences(PREFS, 0).edit()
-                            .remove(KEY_FAVORITES).apply();
+                    ActivityLog.clearFavorites(requireContext());
                     Toast.makeText(requireContext(),
                             R.string.mindfulness_favorites_cleared, Toast.LENGTH_SHORT).show();
                 })

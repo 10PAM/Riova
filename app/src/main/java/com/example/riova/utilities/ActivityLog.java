@@ -40,9 +40,13 @@ public class ActivityLog {
     private static final String KEY_RECENT_ACTIVITY = "recent_activity";
     private static final String KEY_MEDITATION_LOG = "meditation_log";
 
-    // Firestore ADDITIONAL map and its recent-activity field.
+    // Firestore ADDITIONAL map and its fields.
     private static final String FIELD_ADDITIONAL = "additional";
     private static final String FIELD_RECENT_ACTIVITY = "recent_activity";
+    private static final String FIELD_FAVORITES = "favorite_quotes";
+
+    // Local favorites key (saved mindfulness quotes).
+    private static final String KEY_FAVORITES = "favorite_quotes";
 
     private static final int MAX_ENTRIES = 10;
     private static final int MAX_MEDITATION_ENTRIES = 60;
@@ -246,6 +250,141 @@ public class ActivityLog {
         }
         Map<String, Object> additional = new HashMap<>();
         additional.put(FIELD_RECENT_ACTIVITY, list);
+        Map<String, Object> document = new HashMap<>();
+        document.put(FIELD_ADDITIONAL, additional);
+
+        FirebaseFirestore.getInstance()
+                .collection(Constants.KEY_COLLECTION_USERS)
+                .document(userId)
+                .set(document, SetOptions.merge());
+    }
+
+    // ---- Favorite quotes (local + cloud) -------------------------------------
+
+    /**
+     * @param context any context.
+     * @return the saved favorite quotes, newest-added last.
+     */
+    public static JSONArray getFavorites(Context context) {
+        return load(prefs(context), KEY_FAVORITES);
+    }
+
+    /**
+     * Adds a quote to favorites (local), skipping blanks and duplicates, and
+     * syncs the list to Firestore when the user is signed in.
+     *
+     * @param context any context.
+     * @param quote   the quote to save.
+     */
+    public static void addFavorite(Context context, String quote) {
+        if (context == null || quote == null || quote.trim().isEmpty()) {
+            return;
+        }
+        SharedPreferences p = prefs(context);
+        JSONArray favorites = load(p, KEY_FAVORITES);
+        for (int i = 0; i < favorites.length(); i++) {
+            if (quote.equals(favorites.optString(i))) {
+                return; // already saved
+            }
+        }
+        favorites.put(quote);
+        p.edit().putString(KEY_FAVORITES, favorites.toString()).apply();
+        pushFavorites(p, favorites);
+    }
+
+    /**
+     * Clears all favorites locally and, when signed in, in the cloud.
+     *
+     * @param context any context.
+     */
+    public static void clearFavorites(Context context) {
+        SharedPreferences p = prefs(context);
+        p.edit().remove(KEY_FAVORITES).apply();
+        pushFavorites(p, new JSONArray());
+    }
+
+    /**
+     * Pulls cloud favorites (signed-in only), merges them with the local list as
+     * a union, saves the merged list, and runs onDone. Lets saved quotes follow
+     * the user across devices.
+     *
+     * @param context any context.
+     * @param onDone  work to run after the pull finishes.
+     */
+    public static void pullFavorites(Context context, Runnable onDone) {
+        SharedPreferences p = prefs(context);
+        if (!isSignedIn(p)) {
+            if (onDone != null) {
+                onDone.run();
+            }
+            return;
+        }
+        String userId = p.getString(Constants.KEY_USER_ID, null);
+        FirebaseFirestore.getInstance()
+                .collection(Constants.KEY_COLLECTION_USERS)
+                .document(userId)
+                .get()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful() && task.getResult() != null
+                            && task.getResult().exists()) {
+                        Object additional = task.getResult().get(FIELD_ADDITIONAL);
+                        if (additional instanceof Map) {
+                            Object raw = ((Map<?, ?>) additional).get(FIELD_FAVORITES);
+                            if (raw instanceof List) {
+                                mergeFavorites(p, (List<?>) raw);
+                            }
+                        }
+                    }
+                    if (onDone != null) {
+                        onDone.run();
+                    }
+                });
+    }
+
+    private static void mergeFavorites(SharedPreferences p, List<?> cloud) {
+        // Union of local + cloud, preserving order and removing duplicates.
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        JSONArray local = load(p, KEY_FAVORITES);
+        for (int i = 0; i < local.length(); i++) {
+            String s = local.optString(i, "");
+            if (!s.isEmpty()) {
+                set.add(s);
+            }
+        }
+        for (Object o : cloud) {
+            if (o != null) {
+                String s = String.valueOf(o);
+                if (!s.isEmpty()) {
+                    set.add(s);
+                }
+            }
+        }
+        JSONArray merged = new JSONArray();
+        for (String s : set) {
+            merged.put(s);
+        }
+        p.edit().putString(KEY_FAVORITES, merged.toString()).apply();
+        // Push the union back so both sides converge.
+        pushFavorites(p, merged);
+    }
+
+    private static void pushFavorites(SharedPreferences p, JSONArray favorites) {
+        if (!isSignedIn(p)) {
+            return;
+        }
+        String userId = p.getString(Constants.KEY_USER_ID, null);
+        if (userId == null) {
+            return;
+        }
+        List<String> list = new ArrayList<>();
+        for (int i = 0; i < favorites.length(); i++) {
+            String s = favorites.optString(i, "");
+            if (!s.isEmpty()) {
+                list.add(s);
+            }
+        }
+        Map<String, Object> additional = new HashMap<>();
+        additional.put(FIELD_FAVORITES, list);
         Map<String, Object> document = new HashMap<>();
         document.put(FIELD_ADDITIONAL, additional);
 
