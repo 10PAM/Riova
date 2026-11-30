@@ -126,6 +126,12 @@
                     android:textSize="18sp" />
             </LinearLayout>
 
+            <!-- User guide button (black fill, white outline - matches login/journal) -->
+            <Button
+                android:id="@+id/button_guide"
+                android:text="@string/dashboard_guide_button"
+                style="@style/dashboard_button" />
+
             <!-- Quick actions: jump straight to a new journal or meditation. -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -150,12 +156,6 @@
                     android:textSize="16sp"
                     android:text="@string/dashboard_quick_meditate" />
             </LinearLayout>
-
-            <!-- User guide button (black fill, white outline - matches login/journal) -->
-            <Button
-                android:id="@+id/button_guide"
-                android:text="@string/dashboard_guide_button"
-                style="@style/dashboard_button" />
 
             <!-- Your Activity header -->
             <TextView
