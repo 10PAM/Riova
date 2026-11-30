@@ -58,7 +58,7 @@
     <string name="activity_journal_updated">Updated a journal</string>
     <string name="activity_journal_deleted">Deleted a journal</string>
     <string name="activity_meditation">Finished a %1$d-minute meditation</string>
-    <string name="activity_goal_completed">Completed a daily goal</string>
+    <string name="activity_goal_completed">Completed: %1$s</string>
     <!-- User Settings page (Fulya Bilgin) -->
     <string name="settings_title">User Settings</string>
     <string name="settings_username">Username</string>

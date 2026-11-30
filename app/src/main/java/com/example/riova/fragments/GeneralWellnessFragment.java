@@ -106,6 +106,7 @@ public class GeneralWellnessFragment extends Fragment {
 
             CheckBox completed = view.findViewById(completionViews[i]);
             String completionKey = KEY_COMPLETED_PREFIX + i;
+            final String goalText = selectedSuggestions[i];
             completed.setOnCheckedChangeListener(null);
             completed.setChecked(preferences.getBoolean(completionKey, false));
             completed.setOnCheckedChangeListener((button, isChecked) -> {
@@ -113,7 +114,7 @@ public class GeneralWellnessFragment extends Fragment {
                 updateProgress(progress, preferences, completionViews.length);
                 if (isChecked) {
                     ActivityLog.record(requireContext(),
-                            getString(R.string.activity_goal_completed));
+                            getString(R.string.activity_goal_completed, goalText));
                 }
             });
         }
