@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Programmer: Fulya Bilgin (CWU Student ID: 50593580)
+    File: breathing_circle.xml
+    About: Solid circle used by the Mindfulness breathing exercise. The view is
+           scaled up and down in Mindfulness.java to guide inhale/exhale.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/riova_pink" />
+</shape>

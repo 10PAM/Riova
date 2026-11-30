@@ -88,6 +88,137 @@
                     android:textSize="18sp" />
             </LinearLayout>
 
+            <!-- Quote actions: new quote + share -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/button_new_quote"
+                    style="@style/dashboard_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:textSize="16sp"
+                    android:text="@string/mindfulness_new_quote" />
+
+                <Button
+                    android:id="@+id/button_share_quote"
+                    style="@style/dashboard_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:textSize="16sp"
+                    android:text="@string/mindfulness_share" />
+            </LinearLayout>
+
+            <!-- Quote actions: save favorite + view saved -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/button_save_favorite"
+                    style="@style/dashboard_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:textSize="16sp"
+                    android:text="@string/mindfulness_save_favorite" />
+
+                <Button
+                    android:id="@+id/button_view_favorites"
+                    style="@style/dashboard_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:textSize="16sp"
+                    android:text="@string/mindfulness_view_favorites" />
+            </LinearLayout>
+
+            <!-- Breathing exercise card -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@color/journalPreview_back"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mindfulness_breathing_header"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/view_breathing_circle"
+                    android:layout_width="120dp"
+                    android:layout_height="120dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/breathing_circle"
+                    android:scaleX="0.6"
+                    android:scaleY="0.6" />
+
+                <TextView
+                    android:id="@+id/text_breathing"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/mindfulness_breathing_hint"
+                    android:textColor="@color/white"
+                    android:textSize="16sp" />
+
+                <Button
+                    android:id="@+id/button_breathing"
+                    style="@style/dashboard_button"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="0dp"
+                    android:textSize="16sp"
+                    android:text="@string/mindfulness_breathing_start" />
+            </LinearLayout>
+
+            <!-- Gratitude prompt card -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/journalPreview_back"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mindfulness_gratitude_header"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/edit_gratitude"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/mindfulness_gratitude_hint"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:minLines="2"
+                    android:textColor="@color/white"
+                    android:textColorHint="@color/white" />
+
+                <Button
+                    android:id="@+id/button_gratitude_save"
+                    style="@style/dashboard_button"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="0dp"
+                    android:textSize="16sp"
+                    android:text="@string/mindfulness_gratitude_save" />
+            </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
     <!--Content End-->
