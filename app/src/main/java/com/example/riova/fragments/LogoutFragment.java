@@ -48,12 +48,8 @@ public class LogoutFragment extends Fragment {
         });
 
         // If user has account; Skips.
-        view.findViewById(R.id.button_logout).setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // showLogin();
-                logoutUser();
-            }
+        view.findViewById(R.id.button_logout).setOnClickListener(v -> {
+            logoutUser();
         });
     }
 

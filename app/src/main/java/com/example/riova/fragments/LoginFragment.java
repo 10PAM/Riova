@@ -125,7 +125,8 @@ public class LoginFragment extends Fragment {
      * @return Returns a created ID.
      */
     private String getUUID() {
-        if (preferenceHandler.getString(Constants.KEY_UUID) != null) {
+        if (preferenceHandler.getString(Constants.KEY_UUID) != null
+        && !preferenceHandler.getString(Constants.KEY_UUID).isEmpty()) {
             return preferenceHandler.getString(Constants.KEY_UUID);
         }
         String keyValue = UUID.randomUUID().toString();
@@ -151,7 +152,6 @@ public class LoginFragment extends Fragment {
                 FirebaseFirestore database = FirebaseFirestore.getInstance();
                 database.collection(Constants.KEY_COLLECTION_USERS)
                         .whereEqualTo(Constants.KEY_EMAIL, inputEmail.getText().toString().trim())
-                        .whereEqualTo(Constants.KEY_PASSWORD, inputPassword.getText().toString().trim())
                         .get()
                         .addOnCompleteListener(taskB -> {
                             if (taskB.isSuccessful() && taskB.getResult() != null && taskB.getResult().getDocuments().size() > 0) {

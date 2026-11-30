@@ -138,7 +138,6 @@ public class RegisterFragment extends Fragment {
                         HashMap<String, String> user = new HashMap<>();
                         user.put(Constants.KEY_NAME, inputName.getText().toString());
                         user.put(Constants.KEY_EMAIL, inputEmail.getText().toString());
-                        user.put(Constants.KEY_PASSWORD, inputPassword.getText().toString());
 
                         database.collection(Constants.KEY_COLLECTION_USERS)
                                 .add(user)
