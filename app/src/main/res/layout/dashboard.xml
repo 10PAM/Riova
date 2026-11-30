@@ -52,6 +52,53 @@
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
+            <!-- Stats row: streak, goals-done today, meditation minutes this week.
+                 Filled in Dashboard.java. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/text_stat_streak"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:background="@color/journalPreview_back"
+                    android:gravity="center"
+                    android:padding="12dp"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/text_stat_goals"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:background="@color/journalPreview_back"
+                    android:gravity="center"
+                    android:padding="12dp"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/text_stat_meditation"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@color/journalPreview_back"
+                    android:gravity="center"
+                    android:padding="12dp"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
             <!-- Month-specific quote card -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -79,11 +126,54 @@
                     android:textSize="18sp" />
             </LinearLayout>
 
+            <!-- Quick actions: jump straight to a new journal or meditation. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/button_quick_journal"
+                    style="@style/dashboard_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:textSize="16sp"
+                    android:text="@string/dashboard_quick_journal" />
+
+                <Button
+                    android:id="@+id/button_quick_meditate"
+                    style="@style/dashboard_button"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:textSize="16sp"
+                    android:text="@string/dashboard_quick_meditate" />
+            </LinearLayout>
+
             <!-- User guide button (black fill, white outline - matches login/journal) -->
             <Button
                 android:id="@+id/button_guide"
                 android:text="@string/dashboard_guide_button"
                 style="@style/dashboard_button" />
+
+            <!-- Your Activity header -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/dashboard_activity_header"
+                android:textColor="@color/white"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <!-- Your Activity list (populated in Dashboard.java) -->
+            <LinearLayout
+                android:id="@+id/container_activity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:orientation="vertical" />
 
             <!-- Recent updates header -->
             <TextView

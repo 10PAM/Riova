@@ -9,7 +9,10 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
+import android.content.Context;
+
 import com.example.riova.R;
+import com.example.riova.utilities.ActivityLog;
 import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.PreferencesHandler;
 import com.google.firebase.firestore.DocumentReference;
@@ -171,6 +174,15 @@ public class JournalAppendFragment extends Fragment {
                     journalId = documentReference.getId();
                 });
 
+                // Log to the Dashboard activity feed.
+                Context ctx = getContext();
+                if (ctx != null) {
+                    String title = inputTitle.getText().toString().trim();
+                    ActivityLog.record(ctx, title.isEmpty()
+                            ? ctx.getString(R.string.activity_journal_created_blank)
+                            : ctx.getString(R.string.activity_journal_created, title));
+                }
+
             } else {
                 HashMap<String, Object> journalEntry = new HashMap<>();
                 journalEntry.put(Constants.KEY_JOURNAL_OWNER_ID, preferencesHandler
@@ -180,6 +192,12 @@ public class JournalAppendFragment extends Fragment {
                 journalEntry.put(Constants.KEY_JOURNAL_TIMESTAMP, new Date());
                 database.collection(Constants.KEY_COLLECTION_JOURNALS)
                         .document(journalId).set(journalEntry);
+
+                // Log to the Dashboard activity feed.
+                Context ctx = getContext();
+                if (ctx != null) {
+                    ActivityLog.record(ctx, ctx.getString(R.string.activity_journal_updated));
+                }
             }
         }
     }

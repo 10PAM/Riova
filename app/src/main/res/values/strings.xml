@@ -45,6 +45,20 @@
     <string name="dashboard_guide_title">Welcome to Riova</string>
     <string name="dashboard_guide_body">Riova is your general wellness companion.\n\n• Dashboard: your daily home screen — today\'s date, a quote for the month, and recent updates.\n• Journal: write and keep your journal entries.\n• Mindfulness: a daily motivational and encouragement quote.\n• Meditation: a timer and ambient sounds.\n• General Wellness: simple daily goals to check off.\n• Settings: themes, font size, volume, reminders, and your account.\n\nUse the buttons at the bottom to move between pages.</string>
     <string name="dashboard_guide_dismiss">Got it</string>
+    <string name="dashboard_stats_streak">🔥 %1$d-day streak</string>
+    <string name="dashboard_stats_goals">✅ %1$d/%2$d goals</string>
+    <string name="dashboard_stats_meditation">🧘 %1$d min / wk</string>
+    <string name="dashboard_quick_journal">New Journal</string>
+    <string name="dashboard_quick_meditate">Meditate</string>
+    <string name="dashboard_activity_header">Your Activity</string>
+    <string name="dashboard_activity_empty">No activity yet — start a journal or a meditation to see it here.</string>
+    <!-- Recent-activity feed messages -->
+    <string name="activity_journal_created">Started a journal: %1$s</string>
+    <string name="activity_journal_created_blank">Started a new journal</string>
+    <string name="activity_journal_updated">Updated a journal</string>
+    <string name="activity_journal_deleted">Deleted a journal</string>
+    <string name="activity_meditation">Finished a %1$d-minute meditation</string>
+    <string name="activity_goal_completed">Completed a daily goal</string>
     <!-- User Settings page (Fulya Bilgin) -->
     <string name="settings_title">User Settings</string>
     <string name="settings_username">Username</string>

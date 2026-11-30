@@ -14,6 +14,8 @@ About: Landing page shown after login. Displays the current date, a
 
 package com.example.riova.fragments;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -26,12 +28,15 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.example.riova.R;
+import com.example.riova.activities.MainActivity;
+import com.example.riova.utilities.ActivityLog;
 import com.example.riova.utilities.Constants;
 import com.example.riova.utilities.FontScaler;
 import com.example.riova.utilities.PreferencesHandler;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
 public class DashboardFragment extends Fragment {
@@ -46,12 +51,28 @@ public class DashboardFragment extends Fragment {
 
         refreshGreeting(view);
         showCurrentDate(view);
+        updateStreak(view);
+        showGoalProgress(view);
+        showMeditationWeek(view);
         showMonthQuote(view);
-        populateUpdates(view);
+        setupQuickActions(view);
         setupGuideButton(view);
+        populateActivity(view);
+        populateUpdates(view);
 
         // Apply the user's saved font-size setting to this page.
         FontScaler.applyFromPrefs(view, requireContext());
+
+        // If signed in, pull the cloud activity feed and refresh it in place.
+        ActivityLog.pull(requireContext(), () -> {
+            if (!isAdded()) {
+                return;
+            }
+            View root = getView();
+            if (root != null) {
+                populateActivity(root);
+            }
+        });
     }
 
     /**
@@ -151,6 +172,134 @@ public class DashboardFragment extends Fragment {
     }
 
     /**
+     * Updates and displays the daily streak - the number of consecutive days the
+     * app has been opened. Counts up when yesterday was the last open, resets to
+     * 1 otherwise, and is left unchanged for repeat opens on the same day.
+     *
+     * @param view the fragment's root view.
+     */
+    private void updateStreak(View view) {
+        SharedPreferences prefs = requireContext()
+                .getSharedPreferences(Constants.KEY_PREFERENCE_NAME, Context.MODE_PRIVATE);
+        SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+        Calendar calendar = Calendar.getInstance();
+        String today = formatter.format(calendar.getTime());
+        calendar.add(Calendar.DAY_OF_YEAR, -1);
+        String yesterday = formatter.format(calendar.getTime());
+
+        String lastDate = prefs.getString("streak_last_date", "");
+        int streak = prefs.getInt("streak_count", 0);
+
+        if (!today.equals(lastDate)) {
+            streak = yesterday.equals(lastDate) ? streak + 1 : 1;
+            prefs.edit()
+                    .putString("streak_last_date", today)
+                    .putInt("streak_count", streak)
+                    .apply();
+        } else if (streak == 0) {
+            streak = 1;
+            prefs.edit().putInt("streak_count", streak).apply();
+        }
+
+        ((TextView) view.findViewById(R.id.text_stat_streak))
+                .setText(getString(R.string.dashboard_stats_streak, streak));
+    }
+
+    /**
+     * Shows how many of today's General Wellness daily goals are completed. Reads
+     * the Gen Well daily store; if its saved date is not today (a new day not yet
+     * opened), shows 0 completed.
+     *
+     * @param view the fragment's root view.
+     */
+    private void showGoalProgress(View view) {
+        SharedPreferences wellness = requireContext()
+                .getSharedPreferences("riova_wellness_daily", Context.MODE_PRIVATE);
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                .format(Calendar.getInstance().getTime());
+
+        int total = 4; // movement, food, calm, reflection
+        int done = 0;
+        if (today.equals(wellness.getString("date", ""))) {
+            for (int i = 0; i < total; i++) {
+                if (wellness.getBoolean("completed_" + i, false)) {
+                    done++;
+                }
+            }
+        }
+
+        ((TextView) view.findViewById(R.id.text_stat_goals))
+                .setText(getString(R.string.dashboard_stats_goals, done, total));
+    }
+
+    /**
+     * Shows total meditation minutes recorded in the last seven days.
+     *
+     * @param view the fragment's root view.
+     */
+    private void showMeditationWeek(View view) {
+        int minutes = ActivityLog.minutesThisWeek(requireContext());
+        ((TextView) view.findViewById(R.id.text_stat_meditation))
+                .setText(getString(R.string.dashboard_stats_meditation, minutes));
+    }
+
+    /**
+     * Wires the quick-action buttons to jump straight to the Journal or
+     * Meditation page using the activity's normal page navigation.
+     *
+     * @param view the fragment's root view.
+     */
+    private void setupQuickActions(View view) {
+        view.findViewById(R.id.button_quick_journal).setOnClickListener(v ->
+                openMainPage(Constants.TAG_JOURNAL));
+        view.findViewById(R.id.button_quick_meditate).setOnClickListener(v ->
+                openMainPage(Constants.TAG_MEDITATION));
+    }
+
+    /**
+     * Navigates to a main page through the host activity so the footer and page
+     * state stay in sync (unlike the overlay showPage used for the guide).
+     *
+     * @param tag the tag of the page to open.
+     */
+    private void openMainPage(String tag) {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).viewChange(tag);
+        }
+    }
+
+    /**
+     * Fills the "Your Activity" container with the user's recent actions
+     * (journaling, meditation, goals), newest first, or an empty-state message
+     * when there is nothing yet.
+     *
+     * @param view the fragment's root view.
+     */
+    private void populateActivity(View view) {
+        LinearLayout container = view.findViewById(R.id.container_activity);
+        container.removeAllViews();
+
+        LayoutInflater inflater = LayoutInflater.from(requireContext());
+        List<String> items = ActivityLog.getRecent(requireContext(), 5);
+
+        if (items.isEmpty()) {
+            TextView empty = (TextView) inflater.inflate(
+                    R.layout.dashboard_update_item, container, false);
+            empty.setText(R.string.dashboard_activity_empty);
+            container.addView(empty);
+            return;
+        }
+
+        for (String item : items) {
+            TextView row = (TextView) inflater.inflate(
+                    R.layout.dashboard_update_item, container, false);
+            row.setText(item);
+            container.addView(row);
+        }
+    }
+
+    /**
      * Shows one page fragment by tag and hides all the others, matching the
      * hide/show navigation used across the app.
      *
@@ -176,7 +325,14 @@ public class DashboardFragment extends Fragment {
         super.onHiddenChanged(hidden);
         View view = getView();
         if (!hidden && view != null) {
+            // Refresh everything that can change while the user was on another
+            // page (e.g. they journaled, meditated, or completed a goal).
             refreshGreeting(view);
+            updateStreak(view);
+            showGoalProgress(view);
+            showMeditationWeek(view);
+            populateActivity(view);
+            FontScaler.applyFromPrefs(view, requireContext());
         }
     }
 

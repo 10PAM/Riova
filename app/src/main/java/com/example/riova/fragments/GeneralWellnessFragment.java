@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
 import com.example.riova.R;
+import com.example.riova.utilities.ActivityLog;
 
 import java.util.Random;
 import java.text.SimpleDateFormat;
@@ -110,6 +111,10 @@ public class GeneralWellnessFragment extends Fragment {
             completed.setOnCheckedChangeListener((button, isChecked) -> {
                 preferences.edit().putBoolean(completionKey, isChecked).apply();
                 updateProgress(progress, preferences, completionViews.length);
+                if (isChecked) {
+                    ActivityLog.record(requireContext(),
+                            getString(R.string.activity_goal_completed));
+                }
             });
         }
         updateProgress(progress, preferences, completionViews.length);

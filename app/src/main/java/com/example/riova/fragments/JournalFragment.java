@@ -13,6 +13,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.riova.R;
+import com.example.riova.utilities.ActivityLog;
 import com.example.riova.adapters.JournalAdapter;
 import com.example.riova.listeners.JournalListener;
 import com.example.riova.models.Journal;
@@ -113,6 +114,10 @@ public class JournalFragment extends Fragment implements JournalListener {
             journalReference.get().addOnSuccessListener(documentSnapshot -> {
                 journalReference.delete();
             });
+            Context ctx = getContext();
+            if (ctx != null) {
+                ActivityLog.record(ctx, ctx.getString(R.string.activity_journal_deleted));
+            }
             showDeleteJournalPrompt(false);
         });
     }

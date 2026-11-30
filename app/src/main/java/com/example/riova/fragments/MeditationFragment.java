@@ -22,6 +22,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.riova.R;
 import com.example.riova.models.Sound;
+import com.example.riova.utilities.ActivityLog;
 import com.example.riova.utilities.MeditationTimer;
 import com.example.riova.utilities.SoundPlayer;
 
@@ -44,6 +45,7 @@ public class MeditationFragment extends Fragment implements MeditationTimer.List
     private static final String KEY_VOLUME = "master_volume";
     private static final int DEFAULT_VOLUME_PERCENT = 50;
     private static final float MAX_VOLUME_PERCENT = 100f;
+    private int sessionMinutes;
     private ListView soundList;
     private EditText durationInput;
     private TextView timerText;
@@ -149,6 +151,14 @@ public class MeditationFragment extends Fragment implements MeditationTimer.List
         showTime(0L);
         updateControls();
         Toast.makeText(requireContext(), R.string.meditation_complete, Toast.LENGTH_SHORT).show();
+
+        // Log the completed session for the Dashboard activity feed + weekly stat.
+        if (sessionMinutes > 0) {
+            ActivityLog.record(requireContext(),
+                    getString(R.string.activity_meditation, sessionMinutes));
+            ActivityLog.recordMeditationMinutes(requireContext(), sessionMinutes);
+            sessionMinutes = 0;
+        }
     }
 
     /**
@@ -255,6 +265,7 @@ public class MeditationFragment extends Fragment implements MeditationTimer.List
         }
 
         hideKeyboard();
+        sessionMinutes = minutes;
         timer.start(minutes * MILLIS_PER_MINUTE);
         updateControls();
     }
